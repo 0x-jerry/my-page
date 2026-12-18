@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive } from 'vue'
+import { RouterLink } from 'vue-router'
 import { ApiError, errorMessage } from '../api'
 import BookmarkCard from '../components/BookmarkCard.vue'
 import BookmarkFormModal from '../components/BookmarkFormModal.vue'
@@ -153,7 +154,7 @@ onMounted(() => {
         </div>
       </div>
       <div class="topbar-actions">
-        <a class="btn" href="/">View page</a>
+        <RouterLink class="btn" to="/">View page</RouterLink>
         <template v-if="canEdit">
           <button type="button" class="btn btn-primary" @click="openAdd">Add bookmark</button>
           <button type="button" class="btn" @click="lock">Lock</button>
@@ -173,7 +174,7 @@ onMounted(() => {
     <div v-else-if="!state.editable" class="empty-state">
       <p class="empty-title">Editing is disabled</p>
       <p class="empty-text">Set MY_PAGE_TOKEN on the server to enable the admin page.</p>
-      <a class="btn" href="/">View page</a>
+      <RouterLink class="btn" to="/">View page</RouterLink>
     </div>
 
     <section v-else-if="!state.unlocked" class="login-panel" aria-labelledby="admin-login-title">
@@ -238,7 +239,7 @@ onMounted(() => {
     </template>
 
     <footer class="footer">
-      <a class="footer-link" href="/">Back to page</a>
+      <RouterLink class="footer-link" to="/">Back to page</RouterLink>
     </footer>
 
     <BookmarkFormModal

@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
+import VueRouter from 'vue-router/vite'
 import vue from '@vitejs/plugin-vue'
 
 function keepDistPlaceholder() {
@@ -15,7 +16,7 @@ function keepDistPlaceholder() {
 }
 
 export default defineConfig({
-  plugins: [vue(), keepDistPlaceholder()],
+  plugins: [VueRouter({ caseSensitive: true }), vue(), keepDistPlaceholder()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

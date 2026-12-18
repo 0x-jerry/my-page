@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive } from 'vue'
+import { RouterLink } from 'vue-router'
 import { errorMessage, listBookmarks } from '../api'
 import BookmarkCard from '../components/BookmarkCard.vue'
 import { filterBookmarks, groupBookmarks } from '../helpers/bookmarks'
@@ -100,7 +101,7 @@ onMounted(() => {
 
     <footer class="footer">
       <span>my-page</span>
-      <a class="footer-link" href="/admin">Admin</a>
+      <RouterLink class="footer-link" to="/admin">Admin</RouterLink>
     </footer>
   </main>
 </template>

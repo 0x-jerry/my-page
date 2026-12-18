@@ -8,7 +8,7 @@ A self-hosted bookmark homepage in one Go binary with an embedded Vite + Vue fro
 - Separate admin page at `/admin` for adding, editing, and deleting bookmarks
 - Admin access requires an edit token
 - Bookmarks stored in `bookmarks.json` on the server with atomic writes
-- Go backend, Vue 3 + TypeScript frontend, Bun for frontend tooling
+- Go backend, Vue 3 + TypeScript frontend with Vue Router file-based routes, Bun for frontend tooling
 - Frontend embedded in the Go binary
 - Multi-stage Docker image, Compose example, and GitHub Actions workflows
 
