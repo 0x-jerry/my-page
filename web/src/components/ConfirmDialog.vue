@@ -7,6 +7,8 @@ export interface ConfirmDialogProps {
   message: string
   busy: boolean
   error: string
+  confirmLabel?: string
+  busyLabel?: string
 }
 
 export interface ConfirmDialogEmits {
@@ -14,7 +16,10 @@ export interface ConfirmDialogEmits {
   confirm: []
 }
 
-const props = defineProps<ConfirmDialogProps>()
+const props = withDefaults(defineProps<ConfirmDialogProps>(), {
+  confirmLabel: 'Delete',
+  busyLabel: 'Deleting…',
+})
 const emit = defineEmits<ConfirmDialogEmits>()
 
 const dialog = ref<HTMLDialogElement | null>(null)
@@ -70,7 +75,7 @@ onMounted(syncDialog)
       <div class="dialog-actions">
         <button type="button" class="btn" :disabled="props.busy" @click="cancel">Cancel</button>
         <button type="button" class="btn btn-danger" :disabled="props.busy" @click="confirm">
-          {{ props.busy ? 'Deleting…' : 'Delete' }}
+          {{ props.busy ? props.busyLabel : props.confirmLabel }}
         </button>
       </div>
     </div>

@@ -5,10 +5,15 @@ import { errorMessage, listBookmarks } from '../api'
 import BookmarkCard from '../components/BookmarkCard.vue'
 import SearchBar from '../components/SearchBar.vue'
 import ThemeToggle from '../components/ThemeToggle.vue'
-import { filterBookmarks, groupBookmarks } from '../helpers/bookmarks'
+import {
+  activeGroupFilterKey,
+  filterBookmarks,
+  filterByGroup,
+  groupBookmarks,
+  groupChips,
+} from '../helpers/bookmarks'
+import type { GroupFilter } from '../helpers/bookmarks'
 import type { Bookmark } from '../types'
-
-type GroupFilter = { type: 'all' } | { type: 'ungrouped' } | { type: 'group'; name: string }
 
 const state = reactive({
   bookmarks: [] as Bookmark[],
@@ -19,14 +24,9 @@ const state = reactive({
 })
 
 const allGroups = computed(() => groupBookmarks(state.bookmarks))
-const filtered = computed(() => {
-  const matched = filterBookmarks(state.bookmarks, state.query)
-  const filter = state.filter
-  if (filter.type === 'all') return matched
-  if (filter.type === 'ungrouped') return matched.filter((b) => !b.group.trim())
-  return matched.filter((b) => b.group.trim() === filter.name)
-})
-const groups = computed(() => groupBookmarks(filtered.value))
+const filtered = computed(() =>
+  filterByGroup(filterBookmarks(state.bookmarks, state.query), state.filter),
+)
 const total = computed(() => state.bookmarks.length)
 const groupCount = computed(() => allGroups.value.filter((group) => group.name).length)
 const isEmpty = computed(() => !state.loading && !state.error && total.value === 0)
@@ -48,26 +48,8 @@ const subtitle = computed(() => {
   const links = `${total.value} ${total.value === 1 ? 'bookmark' : 'bookmarks'}`
   return groupCount.value > 0 ? `${links} · ${groupCount.value} ${groupCount.value === 1 ? 'group' : 'groups'}` : links
 })
-const chips = computed(() => {
-  if (allGroups.value.length <= 1 && (allGroups.value[0]?.name ?? '') === '') return []
-  const list = [
-    { key: 'all', label: 'All', count: total.value, filter: { type: 'all' } as GroupFilter },
-    ...allGroups.value.map((group) => ({
-      key: group.name ? `group:${group.name}` : 'ungrouped',
-      label: group.name || 'Ungrouped',
-      count: group.bookmarks.length,
-      filter: (group.name
-        ? { type: 'group', name: group.name }
-        : { type: 'ungrouped' }) as GroupFilter,
-    })),
-  ]
-  return list
-})
-const activeChipKey = computed(() => {
-  if (state.filter.type === 'all') return 'all'
-  if (state.filter.type === 'ungrouped') return 'ungrouped'
-  return `group:${state.filter.name}`
-})
+const chips = computed(() => groupChips(state.bookmarks))
+const activeChipKey = computed(() => activeGroupFilterKey(state.filter))
 
 async function load() {
   state.loading = true
@@ -185,24 +167,16 @@ onMounted(() => {
         <button v-if="hasActiveFilter" type="button" class="btn" @click="clearFilters">Clear filters</button>
       </div>
 
-      <template v-else>
-        <section v-for="group in groups" :key="group.name || '__ungrouped'" class="bookmark-group">
-          <div v-if="group.name" class="group-head">
-            <h2 class="group-title">{{ group.name }}</h2>
-            <span class="group-count">{{ group.bookmarks.length }}</span>
-          </div>
-          <div class="bookmark-grid">
-            <BookmarkCard
-              v-for="(bookmark, index) in group.bookmarks"
-              :key="bookmark.id"
-              :bookmark="bookmark"
-              :query="state.query"
-              :index="index"
-              :editable="false"
-            />
-          </div>
-        </section>
-      </template>
+      <div v-else class="bookmark-grid">
+        <BookmarkCard
+          v-for="(bookmark, index) in filtered"
+          :key="bookmark.id"
+          :bookmark="bookmark"
+          :query="state.query"
+          :index="index"
+          :editable="false"
+        />
+      </div>
     </template>
 
     <footer class="footer">

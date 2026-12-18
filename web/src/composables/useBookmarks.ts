@@ -6,10 +6,13 @@ import {
   deleteBookmark,
   errorMessage,
   getConfig,
+  importBookmarks as apiImportBookmarks,
   listBookmarks,
+  swapBookmarkOrder,
   updateBookmark,
 } from '../api'
-import type { Bookmark, BookmarkInput } from '../types'
+import { swapBookmarkOrders } from '../helpers/bookmarks'
+import type { Bookmark, BookmarkFile, BookmarkInput } from '../types'
 
 const TOKEN_KEY = 'my-page-token'
 
@@ -130,5 +133,21 @@ export function useBookmarks() {
     state.bookmarks = state.bookmarks.filter((bookmark) => bookmark.id !== id)
   }
 
-  return { state, load, unlock, lock, create, update, remove }
+  async function swapOrder(sourceId: string, targetId: string) {
+    const previous = state.bookmarks
+    state.bookmarks = swapBookmarkOrders(previous, sourceId, targetId)
+    try {
+      await swapBookmarkOrder(sourceId, targetId)
+    } catch (error) {
+      state.bookmarks = previous
+      throw error
+    }
+  }
+
+  async function importFile(file: BookmarkFile) {
+    const data = await apiImportBookmarks(file)
+    state.bookmarks = data.bookmarks
+  }
+
+  return { state, load, unlock, lock, create, update, remove, swapOrder, importFile }
 }

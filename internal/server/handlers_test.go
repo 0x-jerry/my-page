@@ -201,6 +201,91 @@ func TestCRUD(t *testing.T) {
 	}
 }
 
+func TestSwapOrder(t *testing.T) {
+	ts, _, _ := newTestServer(t, testToken)
+	var ids []string
+	for _, title := range []string{"A", "B", "C"} {
+		resp, body := do(t, ts, "POST", "/api/bookmarks", testToken,
+			`{"title":"`+title+`","url":"https://example.com/`+title+`"}`)
+		if resp.StatusCode != http.StatusCreated {
+			t.Fatalf("create status = %d, body = %s", resp.StatusCode, body)
+		}
+		ids = append(ids, decodeBody[bookmarks.Bookmark](t, body).ID)
+	}
+
+	body := `{"source_id":"` + ids[0] + `","target_id":"` + ids[2] + `"}`
+	resp, data := do(t, ts, "PUT", "/api/bookmarks/order", testToken, body)
+	if resp.StatusCode != http.StatusNoContent || len(data) != 0 {
+		t.Fatalf("swap status = %d, body = %s", resp.StatusCode, data)
+	}
+
+	resp, data = do(t, ts, "GET", "/api/bookmarks", "", "")
+	list := decodeBody[struct {
+		Bookmarks []bookmarks.Bookmark `json:"bookmarks"`
+	}](t, data)
+	if len(list.Bookmarks) != 3 || list.Bookmarks[0].ID != ids[2] || list.Bookmarks[1].ID != ids[1] || list.Bookmarks[2].ID != ids[0] {
+		t.Fatalf("list = %+v", list.Bookmarks)
+	}
+	for i, b := range list.Bookmarks {
+		if b.Order != i+1 {
+			t.Fatalf("order = %d at index %d", b.Order, i)
+		}
+	}
+
+	resp, data = do(t, ts, "PUT", "/api/bookmarks/order", "", body)
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("unauthorized swap status = %d, body = %s", resp.StatusCode, data)
+	}
+	resp, data = do(t, ts, "PUT", "/api/bookmarks/order", testToken, `{"source_id":"`+ids[0]+`"}`)
+	if resp.StatusCode != http.StatusBadRequest || decodeBody[apiErrorBody](t, data).Code != codeValidationFailed {
+		t.Fatalf("invalid swap status = %d, body = %s", resp.StatusCode, data)
+	}
+	resp, data = do(t, ts, "PUT", "/api/bookmarks/order", testToken,
+		`{"source_id":"`+ids[0]+`","target_id":"missing"}`)
+	if resp.StatusCode != http.StatusNotFound || decodeBody[apiErrorBody](t, data).Code != codeNotFound {
+		t.Fatalf("missing swap status = %d, body = %s", resp.StatusCode, data)
+	}
+}
+
+func TestImport(t *testing.T) {
+	ts, _, _ := newTestServer(t, testToken)
+	resp, body := do(t, ts, "POST", "/api/bookmarks", testToken,
+		`{"title":"Old","url":"https://example.com/old"}`)
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("create status = %d, body = %s", resp.StatusCode, body)
+	}
+
+	payload := `{"version":1,"bookmarks":[{"id":"b2","title":"B","url":"https://example.com/b","description":"","group":"Work","created_at":"","updated_at":""},{"id":"b1","title":"A","url":"https://example.com/a","description":"","group":"","created_at":"2025-01-01T00:00:00Z","updated_at":"2025-01-01T00:00:00Z"}]}`
+	resp, body = do(t, ts, "POST", "/api/bookmarks/import", testToken, payload)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("import status = %d, body = %s", resp.StatusCode, body)
+	}
+	imported := decodeBody[struct {
+		Bookmarks []bookmarks.Bookmark `json:"bookmarks"`
+	}](t, body)
+	if len(imported.Bookmarks) != 2 || imported.Bookmarks[0].ID != "b2" || imported.Bookmarks[0].CreatedAt == "" {
+		t.Fatalf("imported = %+v", imported.Bookmarks)
+	}
+
+	resp, body = do(t, ts, "POST", "/api/bookmarks/import", "", payload)
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("unauthorized import status = %d, body = %s", resp.StatusCode, body)
+	}
+	resp, body = do(t, ts, "POST", "/api/bookmarks/import", testToken, `{"version":2,"bookmarks":[]}`)
+	if resp.StatusCode != http.StatusBadRequest || decodeBody[apiErrorBody](t, body).Code != codeValidationFailed {
+		t.Fatalf("bad version status = %d, body = %s", resp.StatusCode, body)
+	}
+	resp, body = do(t, ts, "POST", "/api/bookmarks/import", testToken, `{"version":1}`)
+	if resp.StatusCode != http.StatusBadRequest || decodeBody[apiErrorBody](t, body).Code != codeValidationFailed {
+		t.Fatalf("missing bookmarks status = %d, body = %s", resp.StatusCode, body)
+	}
+	resp, body = do(t, ts, "POST", "/api/bookmarks/import", testToken,
+		`{"version":1,"bookmarks":[{"id":"x","title":"A","url":"javascript:alert(1)"}]}`)
+	if resp.StatusCode != http.StatusBadRequest || decodeBody[apiErrorBody](t, body).Code != codeValidationFailed {
+		t.Fatalf("invalid bookmark status = %d, body = %s", resp.StatusCode, body)
+	}
+}
+
 func TestValidation(t *testing.T) {
 	ts, _, _ := newTestServer(t, testToken)
 

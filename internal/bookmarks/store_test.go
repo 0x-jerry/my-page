@@ -235,6 +235,107 @@ func TestFailedPersistLeavesMemoryUnchanged(t *testing.T) {
 	}
 }
 
+func TestSwapOrder(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "bookmarks.json")
+	st, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, title := range []string{"A", "B", "C"} {
+		b, err := st.Create(BookmarkInput{Title: title, URL: "https://example.com/" + title})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, b.ID)
+	}
+	if err := st.SwapOrder(ids[0], ids[2]); err != nil {
+		t.Fatal(err)
+	}
+	got := st.List()
+	if len(got) != 3 || got[0].ID != ids[2] || got[1].ID != ids[1] || got[2].ID != ids[0] {
+		t.Fatalf("list = %+v", got)
+	}
+	for i, b := range got {
+		if b.Order != i+1 {
+			t.Fatalf("order = %d at index %d", b.Order, i)
+		}
+	}
+	reopened, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if persisted := reopened.List(); len(persisted) != 3 || persisted[0].ID != ids[2] || persisted[2].ID != ids[0] {
+		t.Fatalf("persisted = %+v", persisted)
+	}
+	if err := st.SwapOrder(ids[0], "missing"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("SwapOrder missing = %v, want ErrNotFound", err)
+	}
+}
+
+func TestOpenAssignsOrders(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "bookmarks.json")
+	body := `{"version":1,"bookmarks":[{"id":"a","title":"A","url":"https://example.com/a"},{"id":"b","title":"B","url":"https://example.com/b"}]}`
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	st, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := st.List()
+	if len(got) != 2 || got[0].Order != 1 || got[1].Order != 2 {
+		t.Fatalf("list = %+v", got)
+	}
+}
+
+func TestReplace(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "bookmarks.json")
+	st, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.Create(BookmarkInput{Title: "Old", URL: "https://example.com/old"}); err != nil {
+		t.Fatal(err)
+	}
+	items := []Bookmark{
+		{ID: "b2", Title: " B ", URL: "https://example.com/b", Group: " Work "},
+		{ID: "b1", Title: "A", URL: "https://example.com/a", CreatedAt: "2025-01-01T00:00:00Z", UpdatedAt: "2025-01-02T00:00:00Z"},
+	}
+	if err := st.Replace(items); err != nil {
+		t.Fatal(err)
+	}
+	got := st.List()
+	if len(got) != 2 || got[0].ID != "b2" || got[0].Title != "B" || got[0].Group != "Work" || got[0].CreatedAt == "" || got[0].UpdatedAt != got[0].CreatedAt {
+		t.Fatalf("list = %+v", got)
+	}
+	if got[1].ID != "b1" || got[1].UpdatedAt != "2025-01-02T00:00:00Z" {
+		t.Fatalf("list = %+v", got)
+	}
+	reopened, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if persisted := reopened.List(); len(persisted) != 2 || persisted[0].ID != "b2" {
+		t.Fatalf("persisted = %+v", persisted)
+	}
+
+	bad := [][]Bookmark{
+		nil,
+		{{ID: "", Title: "A", URL: "https://example.com"}},
+		{{ID: "dup", Title: "A", URL: "https://example.com"}, {ID: "dup", Title: "B", URL: "https://example.com"}},
+		{{ID: "bad", Title: "A", URL: "javascript:alert(1)"}},
+	}
+	for _, items := range bad {
+		if err := st.Replace(items); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("Replace(%v) = %v, want ErrInvalid", items, err)
+		}
+	}
+	if after := st.List(); len(after) != 2 || after[0].ID != "b2" {
+		t.Fatalf("list changed after failed replaces: %+v", after)
+	}
+}
+
 func TestFileFormat(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "bookmarks.json")
 	st, err := Open(path)

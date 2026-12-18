@@ -633,6 +633,19 @@ a {
   box-shadow: var(--shadow-md);
 }
 
+.bookmark-card[draggable='true'] {
+  cursor: grab;
+}
+
+.bookmark-card.is-dragging {
+  opacity: 0.45;
+}
+
+.bookmark-card.is-drag-over {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), var(--shadow-md);
+}
+
 @keyframes rise {
   from {
     opacity: 0;
@@ -727,10 +740,20 @@ a {
 }
 
 .bookmark-host {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   margin: 3px 0 0;
   color: var(--text-muted);
   font-size: 0.8rem;
   overflow-wrap: anywhere;
+}
+
+.bookmark-order {
+  flex: none;
+  color: var(--accent);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
 
 .copy-btn {

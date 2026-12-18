@@ -91,6 +91,7 @@ Bookmarks are stored in one JSON file:
       "url": "https://example.com/",
       "description": "",
       "group": "",
+      "order": 1,
       "created_at": "2025-01-01T00:00:00Z",
       "updated_at": "2025-01-01T00:00:00Z"
     }
@@ -98,7 +99,7 @@ Bookmarks are stored in one JSON file:
 }
 ```
 
-- Array order is display order. Editing a bookmark keeps its position.
+- `order` controls display order (1-based, contiguous). Editing a bookmark keeps its position; dragging a card onto another swaps their `order` values.
 - An empty `group` means ungrouped; groups are displayed alphabetically and ungrouped links come last.
 - Writes go to a temporary file in the same directory and are renamed into place, so a crash should not leave a half-written data file.
 - The file is loaded at startup. Malformed JSON, unsupported versions, duplicate IDs, or invalid bookmark records stop startup with an error and leave the file untouched.
@@ -115,6 +116,8 @@ Bookmarks are stored in one JSON file:
 | `GET` | `/api/auth/check` | Token | `204` |
 | `POST` | `/api/bookmarks` | Token | `201` created bookmark |
 | `PUT` | `/api/bookmarks/{id}` | Token | `200` updated bookmark |
+| `PUT` | `/api/bookmarks/order` | Token | `204` swap two bookmarks' order (`{"source_id":"...","target_id":"..."}`) |
+| `POST` | `/api/bookmarks/import` | Token | `200 {"bookmarks":[...]}` replace all from a backup file |
 | `DELETE` | `/api/bookmarks/{id}` | Token | `204` |
 
 Protected requests send `Authorization: Bearer <token>`. Errors look like `{"error":"...","code":"..."}`.

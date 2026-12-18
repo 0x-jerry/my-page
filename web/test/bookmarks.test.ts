@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { displayHost, filterBookmarks, groupBookmarks, highlightSegments, isHttpUrl } from '../src/helpers/bookmarks'
+import {
+  activeGroupFilterKey,
+  displayHost,
+  filterBookmarks,
+  filterByGroup,
+  groupBookmarks,
+  groupChips,
+  highlightSegments,
+  isHttpUrl,
+  swapBookmarkOrders,
+} from '../src/helpers/bookmarks'
+import { serializeBookmarkFile, parseBookmarkFile } from '../src/helpers/bookmarks'
 import type { Bookmark } from '../src/types'
 
 function bookmark(id: string, title: string, group = '', extra: Partial<Bookmark> = {}): Bookmark {
@@ -9,6 +20,7 @@ function bookmark(id: string, title: string, group = '', extra: Partial<Bookmark
     url: `https://example.com/${id}`,
     description: '',
     group,
+    order: 1,
     created_at: '2025-01-01T00:00:00Z',
     updated_at: '2025-01-01T00:00:00Z',
     ...extra,
@@ -71,6 +83,64 @@ describe('groupBookmarks', () => {
 
   it('returns no groups for an empty list', () => {
     expect(groupBookmarks([])).toEqual([])
+  })
+})
+
+describe('bookmark file parse and serialize', () => {
+  it('round-trips bookmarks', () => {
+    const list = [bookmark('1', 'One', 'Work')]
+    expect(parseBookmarkFile(serializeBookmarkFile(list))).toEqual({ version: 1, bookmarks: list })
+  })
+
+  it('rejects invalid files', () => {
+    expect(() => parseBookmarkFile('{')).toThrow('File is not valid JSON.')
+    expect(() => parseBookmarkFile('[]')).toThrow('File must contain a JSON object.')
+    expect(() => parseBookmarkFile('{"version":2,"bookmarks":[]}')).toThrow('Unsupported file version.')
+    expect(() => parseBookmarkFile('{"version":1}')).toThrow('File must contain a bookmarks array.')
+    expect(() => parseBookmarkFile('{"version":1,"bookmarks":[{"title":"A","url":"https://example.com"}]}')).toThrow(
+      'Bookmark 1 is missing id.',
+    )
+  })
+})
+
+describe('swapBookmarkOrders', () => {
+  it('swaps the order of two bookmarks and sorts the result', () => {
+    const list = [
+      bookmark('1', 'One', '', { order: 1 }),
+      bookmark('2', 'Two', '', { order: 2 }),
+      bookmark('3', 'Three', '', { order: 3 }),
+    ]
+    const swapped = swapBookmarkOrders(list, '1', '3')
+    expect(swapped.map((b) => b.id)).toEqual(['3', '2', '1'])
+    expect(swapped.map((b) => b.order)).toEqual([1, 2, 3])
+    expect(swapBookmarkOrders(list, '2', '2').map((b) => b.id)).toEqual(['1', '2', '3'])
+    expect(swapBookmarkOrders(list, '1', 'missing').map((b) => b.id)).toEqual(['1', '2', '3'])
+  })
+})
+
+describe('group filter helpers', () => {
+  const list = [
+    bookmark('1', 'One', 'Work'),
+    bookmark('2', 'Two', ''),
+    bookmark('3', 'Three', 'Home'),
+  ]
+
+  it('filters by group', () => {
+    expect(filterByGroup(list, { type: 'all' }).map((b) => b.id)).toEqual(['1', '2', '3'])
+    expect(filterByGroup(list, { type: 'ungrouped' }).map((b) => b.id)).toEqual(['2'])
+    expect(filterByGroup(list, { type: 'group', name: 'Work' }).map((b) => b.id)).toEqual(['1'])
+  })
+
+  it('builds chips and active key', () => {
+    const chips = groupChips(list)
+    expect(chips.map((chip) => chip.key)).toEqual(['all', 'group:Home', 'group:Work', 'ungrouped'])
+    expect(chips[0]).toEqual({ key: 'all', label: 'All', count: 3, filter: { type: 'all' } })
+    expect(activeGroupFilterKey({ type: 'group', name: 'Work' })).toBe('group:Work')
+    expect(activeGroupFilterKey({ type: 'ungrouped' })).toBe('ungrouped')
+  })
+
+  it('hides chips when all bookmarks are ungrouped', () => {
+    expect(groupChips([bookmark('1', 'One')])).toEqual([])
   })
 })
 

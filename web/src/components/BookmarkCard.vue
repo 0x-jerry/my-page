@@ -61,7 +61,13 @@ onScopeDispose(() => {
     <div class="bookmark-top">
       <span class="bookmark-tile" aria-hidden="true">{{ initial }}</span>
       <div class="bookmark-meta">
-        <a class="bookmark-title" :href="bookmark.url" target="_blank" rel="noopener noreferrer">
+        <a
+          class="bookmark-title"
+          :href="bookmark.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          :draggable="editable ? false : undefined"
+        >
           <span class="bookmark-title-text">
             <template v-for="(part, i) in titleParts" :key="i">
               <mark v-if="part.match" class="hl">{{ part.text }}</mark>
@@ -79,7 +85,10 @@ onScopeDispose(() => {
             />
           </svg>
         </a>
-        <p class="bookmark-host">{{ host }}</p>
+        <p class="bookmark-host">
+          <span class="bookmark-order">#{{ bookmark.order }}</span>
+          <span>{{ host }}</span>
+        </p>
       </div>
       <button
         type="button"

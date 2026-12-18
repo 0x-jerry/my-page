@@ -12,7 +12,10 @@ import (
 	"github.com/0x-jerry/my-page/internal/server/middlewares"
 )
 
-const maxBodyBytes = 64 << 10
+const (
+	maxBodyBytes   = 64 << 10
+	maxImportBytes = 8 << 20
+)
 
 type Server struct {
 	store *bookmarks.Store
@@ -50,6 +53,8 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.Handle("GET /api/auth/check", requireEdit(http.HandlerFunc(s.handleAuthCheck)))
 	mux.Handle("POST /api/bookmarks", requireEdit(http.HandlerFunc(s.handleCreateBookmark)))
 	mux.Handle("PUT /api/bookmarks/{id}", requireEdit(http.HandlerFunc(s.handleUpdateBookmark)))
+	mux.Handle("PUT /api/bookmarks/order", requireEdit(http.HandlerFunc(s.handleReorderBookmarks)))
+	mux.Handle("POST /api/bookmarks/import", requireEdit(http.HandlerFunc(s.handleImportBookmarks)))
 	mux.Handle("DELETE /api/bookmarks/{id}", requireEdit(http.HandlerFunc(s.handleDeleteBookmark)))
 }
 
@@ -100,6 +105,44 @@ func (s *Server) handleUpdateBookmark(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, updated)
 }
 
+func (s *Server) handleReorderBookmarks(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		SourceID string `json:"source_id"`
+		TargetID string `json:"target_id"`
+	}
+	if !decodeJSON(w, r, &input) {
+		return
+	}
+	if input.SourceID == "" || input.TargetID == "" {
+		writeAPIError(w, http.StatusBadRequest, codeValidationFailed, "source_id and target_id are required")
+		return
+	}
+	if err := s.store.SwapOrder(input.SourceID, input.TargetID); err != nil {
+		s.bookmarkError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleImportBookmarks(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Version   int                  `json:"version"`
+		Bookmarks []bookmarks.Bookmark `json:"bookmarks"`
+	}
+	if !decodeJSONLimit(w, r, &input, maxImportBytes) {
+		return
+	}
+	if input.Version != bookmarks.FileVersion {
+		writeAPIError(w, http.StatusBadRequest, codeValidationFailed, "unsupported file version")
+		return
+	}
+	if err := s.store.Replace(input.Bookmarks); err != nil {
+		s.bookmarkError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"bookmarks": s.store.List()})
+}
+
 func (s *Server) handleDeleteBookmark(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if id == "" {
@@ -126,7 +169,11 @@ func (s *Server) bookmarkError(w http.ResponseWriter, err error) {
 }
 
 func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+	return decodeJSONLimit(w, r, dst, maxBodyBytes)
+}
+
+func decodeJSONLimit(w http.ResponseWriter, r *http.Request, dst any, limit int64) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(dst); err != nil {

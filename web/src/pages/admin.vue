@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ApiError, errorMessage } from '../api'
 import BookmarkCard from '../components/BookmarkCard.vue'
@@ -10,15 +10,25 @@ import ThemeToggle from '../components/ThemeToggle.vue'
 import ToastStack from '../components/ToastStack.vue'
 import { useBookmarks } from '../composables/useBookmarks'
 import { useToast } from '../composables/useToast'
-import { filterBookmarks, groupBookmarks } from '../helpers/bookmarks'
-import type { Bookmark, BookmarkInput } from '../types'
+import {
+  activeGroupFilterKey,
+  filterBookmarks,
+  filterByGroup,
+  groupChips,
+  parseBookmarkFile,
+  serializeBookmarkFile,
+} from '../helpers/bookmarks'
+import type { GroupFilter } from '../helpers/bookmarks'
+import type { Bookmark, BookmarkFile, BookmarkInput } from '../types'
 
 const bookmarks = useBookmarks()
 const state = bookmarks.state
 const toast = useToast()
+const importInput = ref<HTMLInputElement | null>(null)
 
 const ui = reactive({
   query: '',
+  filter: { type: 'all' } as GroupFilter,
   token: '',
   showToken: false,
   loginBusy: false,
@@ -30,15 +40,27 @@ const ui = reactive({
   deleteTarget: null as Bookmark | null,
   deleteBusy: false,
   deleteError: '',
+  dragId: null as string | null,
+  dragOverId: null as string | null,
+  reorderBusy: false,
+  importData: null as BookmarkFile | null,
+  importBusy: false,
+  importError: '',
 })
 
-const filtered = computed(() => filterBookmarks(state.bookmarks, ui.query))
-const groups = computed(() => groupBookmarks(filtered.value))
+const filtered = computed(() =>
+  filterByGroup(filterBookmarks(state.bookmarks, ui.query), ui.filter),
+)
+const chips = computed(() => groupChips(state.bookmarks))
+const activeChipKey = computed(() => activeGroupFilterKey(ui.filter))
 const total = computed(() => state.bookmarks.length)
 const canEdit = computed(() => state.editable && state.unlocked)
 const isEmpty = computed(() => canEdit.value && total.value === 0)
 const noMatches = computed(
   () => canEdit.value && total.value > 0 && filtered.value.length === 0,
+)
+const hasActiveFilter = computed(
+  () => ui.query.trim() !== '' || ui.filter.type !== 'all',
 )
 const groupNames = computed(() =>
   [...new Set(state.bookmarks.map((bookmark) => bookmark.group.trim()).filter(Boolean))].sort(
@@ -50,6 +72,12 @@ const deleteMessage = computed(() =>
     ? `Remove “${ui.deleteTarget.title}” from the page? This cannot be undone.`
     : '',
 )
+const importMessage = computed(() => {
+  if (!ui.importData) return ''
+  const current = total.value
+  const incoming = ui.importData.bookmarks.length
+  return `Replace all ${current} ${current === 1 ? 'bookmark' : 'bookmarks'} with ${incoming} imported ${incoming === 1 ? 'bookmark' : 'bookmarks'}?`
+})
 const subtitle = computed(() => {
   if (state.loading || state.loadError) return 'Manage your bookmarks'
   if (!canEdit.value) return `${total.value} ${total.value === 1 ? 'bookmark' : 'bookmarks'}`
@@ -160,8 +188,129 @@ async function confirmDelete() {
   }
 }
 
+function canDropOn(bookmark: Bookmark): boolean {
+  const draggedId = ui.dragId
+  if (!draggedId || draggedId === bookmark.id) return false
+  return state.bookmarks.some((item) => item.id === draggedId)
+}
+
+function onDragStart(event: DragEvent, bookmark: Bookmark) {
+  if (ui.reorderBusy) {
+    event.preventDefault()
+    return
+  }
+  ui.dragId = bookmark.id
+  ui.dragOverId = null
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', bookmark.id)
+  }
+}
+
+function onDragOver(event: DragEvent, bookmark: Bookmark) {
+  if (!canDropOn(bookmark)) return
+  event.preventDefault()
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+  ui.dragOverId = bookmark.id
+}
+
+function onDragLeave(event: DragEvent, bookmark: Bookmark) {
+  const next = event.relatedTarget
+  if (next instanceof Node && (event.currentTarget as HTMLElement | null)?.contains(next)) return
+  if (ui.dragOverId === bookmark.id) ui.dragOverId = null
+}
+
+async function onDrop(event: DragEvent, target: Bookmark) {
+  event.preventDefault()
+  const draggedId = ui.dragId
+  ui.dragId = null
+  ui.dragOverId = null
+  if (!draggedId || draggedId === target.id || ui.reorderBusy) return
+  if (!state.bookmarks.some((bookmark) => bookmark.id === draggedId)) return
+  ui.reorderBusy = true
+  try {
+    await bookmarks.swapOrder(draggedId, target.id)
+    toast.push('Order updated', 'info')
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 401)) {
+      toast.push(errorMessage(error), 'error')
+    }
+  } finally {
+    ui.reorderBusy = false
+  }
+}
+
+function onDragEnd() {
+  ui.dragId = null
+  ui.dragOverId = null
+}
+
+function exportBookmarks() {
+  const blob = new Blob([serializeBookmarkFile(state.bookmarks)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'bookmarks.json'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
+function pickImport() {
+  if (!ui.importBusy) importInput.value?.click()
+}
+
+async function onImportFileChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  try {
+    ui.importData = parseBookmarkFile(await file.text())
+    ui.importError = ''
+  } catch (error) {
+    toast.push(errorMessage(error), 'error')
+  }
+}
+
+function closeImport() {
+  if (ui.importBusy) return
+  ui.importData = null
+  ui.importError = ''
+}
+
+async function confirmImport() {
+  const data = ui.importData
+  if (!data) return
+  ui.importBusy = true
+  ui.importError = ''
+  try {
+    await bookmarks.importFile(data)
+    ui.importData = null
+    toast.push(`Imported ${data.bookmarks.length} ${data.bookmarks.length === 1 ? 'bookmark' : 'bookmarks'}`)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      ui.importData = null
+    } else {
+      ui.importError = errorMessage(error)
+    }
+  } finally {
+    ui.importBusy = false
+  }
+}
+
+function selectChip(filter: GroupFilter) {
+  ui.filter = filter
+}
+
 function clearSearch() {
   ui.query = ''
+}
+
+function clearFilters() {
+  ui.query = ''
+  ui.filter = { type: 'all' }
 }
 
 onMounted(() => {
@@ -180,6 +329,8 @@ onMounted(() => {
         <ThemeToggle />
         <RouterLink class="btn btn-ghost btn-small" to="/">View page</RouterLink>
         <template v-if="canEdit">
+          <button type="button" class="btn btn-small" @click="exportBookmarks">Export</button>
+          <button type="button" class="btn btn-small" :disabled="ui.importBusy" @click="pickImport">Import</button>
           <button type="button" class="btn btn-primary btn-small" @click="openAdd">
             <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
               <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -267,10 +418,25 @@ onMounted(() => {
     <template v-else>
       <section class="toolbar" aria-label="Search">
         <SearchBar v-model="ui.query" placeholder="Search bookmarks…" @clear="clearSearch" />
-        <p v-if="ui.query.trim()" class="search-summary">
+        <p v-if="hasActiveFilter" class="search-summary">
           {{ filtered.length }} of {{ total }} {{ total === 1 ? 'bookmark' : 'bookmarks' }}
         </p>
       </section>
+
+      <nav v-if="chips.length > 0" class="chip-row" aria-label="Groups">
+        <button
+          v-for="chip in chips"
+          :key="chip.key"
+          type="button"
+          class="chip"
+          :class="{ 'is-active': activeChipKey === chip.key }"
+          :aria-pressed="activeChipKey === chip.key"
+          @click="selectChip(chip.filter)"
+        >
+          {{ chip.label }}
+          <span class="chip-count">{{ chip.count }}</span>
+        </button>
+      </nav>
 
       <div v-if="isEmpty" class="empty-state">
         <span class="empty-icon" aria-hidden="true">
@@ -291,30 +457,37 @@ onMounted(() => {
           </svg>
         </span>
         <p class="empty-title">No matches</p>
-        <p class="empty-text">Nothing matches “{{ ui.query.trim() }}”.</p>
-        <button type="button" class="btn" @click="clearSearch">Clear search</button>
+        <p class="empty-text">
+          <template v-if="ui.query.trim()">Nothing matches “{{ ui.query.trim() }}”.</template>
+          <template v-else>No bookmarks in this group.</template>
+        </p>
+        <button v-if="hasActiveFilter" type="button" class="btn" @click="clearFilters">
+          Clear filters
+        </button>
       </div>
 
-      <template v-else>
-        <section v-for="group in groups" :key="group.name || '__ungrouped'" class="bookmark-group">
-          <div v-if="group.name" class="group-head">
-            <h2 class="group-title">{{ group.name }}</h2>
-            <span class="group-count">{{ group.bookmarks.length }}</span>
-          </div>
-          <div class="bookmark-grid">
-            <BookmarkCard
-              v-for="(bookmark, index) in group.bookmarks"
-              :key="bookmark.id"
-              :bookmark="bookmark"
-              :query="ui.query"
-              :index="index"
-              :editable="true"
-              @edit="openEdit"
-              @delete="openDelete"
-            />
-          </div>
-        </section>
-      </template>
+      <div v-else class="bookmark-grid">
+        <BookmarkCard
+          v-for="(bookmark, index) in filtered"
+          :key="bookmark.id"
+          :bookmark="bookmark"
+          :query="ui.query"
+          :index="index"
+          :editable="true"
+          :class="{
+            'is-dragging': ui.dragId === bookmark.id,
+            'is-drag-over': ui.dragOverId === bookmark.id,
+          }"
+          :draggable="!ui.reorderBusy"
+          @dragstart="onDragStart($event, bookmark)"
+          @dragover="onDragOver($event, bookmark)"
+          @dragleave="onDragLeave($event, bookmark)"
+          @drop="onDrop($event, bookmark)"
+          @dragend="onDragEnd"
+          @edit="openEdit"
+          @delete="openDelete"
+        />
+      </div>
     </template>
 
     <footer class="footer">
@@ -332,6 +505,13 @@ onMounted(() => {
       @close="closeForm"
       @submit="submitForm"
     />
+    <input
+      ref="importInput"
+      type="file"
+      accept="application/json,.json"
+      hidden
+      @change="onImportFileChange"
+    />
     <ConfirmDialog
       :open="ui.deleteTarget !== null"
       title="Delete bookmark"
@@ -340,6 +520,17 @@ onMounted(() => {
       :error="ui.deleteError"
       @cancel="closeDelete"
       @confirm="confirmDelete"
+    />
+    <ConfirmDialog
+      :open="ui.importData !== null"
+      title="Import bookmarks"
+      :message="importMessage"
+      :busy="ui.importBusy"
+      :error="ui.importError"
+      confirm-label="Import"
+      busy-label="Importing…"
+      @cancel="closeImport"
+      @confirm="confirmImport"
     />
     <ToastStack :items="toast.state.items" @dismiss="toast.dismiss" />
   </main>

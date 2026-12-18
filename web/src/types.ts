@@ -4,6 +4,7 @@ export interface Bookmark {
   url: string
   description: string
   group: string
+  order: number
   created_at: string
   updated_at: string
 }
@@ -16,6 +17,11 @@ export interface BookmarkInput {
 }
 
 export interface BookmarksResponse {
+  bookmarks: Bookmark[]
+}
+
+export interface BookmarkFile {
+  version: 1
   bookmarks: Bookmark[]
 }
 

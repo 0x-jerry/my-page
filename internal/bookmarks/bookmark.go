@@ -28,6 +28,7 @@ type Bookmark struct {
 	URL         string `json:"url"`
 	Description string `json:"description"`
 	Group       string `json:"group"`
+	Order       int    `json:"order"`
 	CreatedAt   string `json:"created_at"`
 	UpdatedAt   string `json:"updated_at"`
 }

@@ -1,4 +1,4 @@
-import type { Bookmark, BookmarkInput, BookmarksResponse, ConfigResponse } from './types'
+import type { Bookmark, BookmarkFile, BookmarkInput, BookmarksResponse, ConfigResponse } from './types'
 
 export class ApiError extends Error {
   status: number
@@ -96,4 +96,12 @@ export function updateBookmark(id: string, input: BookmarkInput) {
 
 export function deleteBookmark(id: string) {
   return request<void>('DELETE', `/api/bookmarks/${encodeURIComponent(id)}`)
+}
+
+export function swapBookmarkOrder(sourceId: string, targetId: string) {
+  return request<void>('PUT', '/api/bookmarks/order', { source_id: sourceId, target_id: targetId })
+}
+
+export function importBookmarks(file: BookmarkFile) {
+  return request<BookmarksResponse>('POST', '/api/bookmarks/import', file)
 }
