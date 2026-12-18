@@ -12,6 +12,12 @@ export class ApiError extends Error {
   }
 }
 
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) return error.message
+  if (error instanceof Error) return error.message
+  return 'Unexpected error'
+}
+
 type AuthHooks = {
   getToken: () => string | null
   onUnauthorized: () => void
