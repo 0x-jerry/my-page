@@ -5,15 +5,15 @@
     "": {
       "name": "my-page-web",
       "dependencies": {
-        "vue": "^3.5.42",
+        "vue": "^3.5.48",
       },
       "devDependencies": {
-        "@types/node": "^22.20.3",
-        "@vitejs/plugin-vue": "^6.0.9",
-        "typescript": "^5.9.3",
-        "vite": "^8.3.0",
-        "vitest": "^5.0.1",
-        "vue-tsc": "^3.3.11",
+        "@types/node": "^26.6.12",
+        "@vitejs/plugin-vue": "^6.1.2",
+        "typescript": "npm:typescript-native-bridge@^6.0.3-bridge.23.tsgo.7.0.2",
+        "vite": "^8.4.4",
+        "vitest": "^5.1.2",
+        "vue-tsc": "^3.4.3",
       },
     },
   },
@@ -74,7 +74,19 @@
 
     "@types/estree": ["@types/estree@1.0.11", "https://registry.npmmirror.com/@types/estree/-/estree-1.0.11.tgz", {}, "sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg=="],
 
-    "@types/node": ["@types/node@22.20.8", "https://registry.npmmirror.com/@types/node/-/node-22.20.8.tgz", { "dependencies": { "undici-types": "~6.21.0" } }, "sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA=="],
+    "@types/node": ["@types/node@26.6.12", "https://registry.npmmirror.com/@types/node/-/node-26.6.12.tgz", { "dependencies": { "undici-types": "~8.9.0" } }, "sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg=="],
+
+    "@typescript-native-bridge/darwin-arm64": ["@typescript-native-bridge/darwin-arm64@6.0.3-bridge.23.tsgo.7.0.2", "https://registry.npmmirror.com/@typescript-native-bridge/darwin-arm64/-/darwin-arm64-6.0.3-bridge.23.tsgo.7.0.2.tgz", { "os": "darwin", "cpu": "arm64" }, "sha512-pmYRq7oQ4NY2yQ7tNViQ+Ke74mwFfrNW62BULpveCT9eFea+hrQcpPjUsrNyG1OGVligwxEAG/x339wTHblcUw=="],
+
+    "@typescript-native-bridge/linux-arm": ["@typescript-native-bridge/linux-arm@6.0.3-bridge.23.tsgo.7.0.2", "https://registry.npmmirror.com/@typescript-native-bridge/linux-arm/-/linux-arm-6.0.3-bridge.23.tsgo.7.0.2.tgz", { "os": "linux", "cpu": "arm" }, "sha512-LceKUS4bfpbw4/mdyikt2W74J6H5CpXO7CW40NMVBl1umLFCA2E4F0rKSLoJVZp7KwAEkjQ+nzv3K5oCzeIMbA=="],
+
+    "@typescript-native-bridge/linux-arm64": ["@typescript-native-bridge/linux-arm64@6.0.3-bridge.23.tsgo.7.0.2", "https://registry.npmmirror.com/@typescript-native-bridge/linux-arm64/-/linux-arm64-6.0.3-bridge.23.tsgo.7.0.2.tgz", { "os": "linux", "cpu": "arm64" }, "sha512-jMkYNFHLeuO66dp4u0ZESeQDdvF+cfvitQdM9bW9+tE74GGASB6j3Mwwvc+BZEbe7x3gRfFBBMTCafMi6kJABQ=="],
+
+    "@typescript-native-bridge/linux-x64": ["@typescript-native-bridge/linux-x64@6.0.3-bridge.23.tsgo.7.0.2", "https://registry.npmmirror.com/@typescript-native-bridge/linux-x64/-/linux-x64-6.0.3-bridge.23.tsgo.7.0.2.tgz", { "os": "linux", "cpu": "x64" }, "sha512-c+/BQdjx3LtBk5mmWgPsJNfxk8fiMOIdpxMkvBHP3AoQgAMEjNc0P/YaEAeW0XDVmOu3TucHrDJAj2gUrqgHOw=="],
+
+    "@typescript-native-bridge/win32-arm64": ["@typescript-native-bridge/win32-arm64@6.0.3-bridge.23.tsgo.7.0.2", "https://registry.npmmirror.com/@typescript-native-bridge/win32-arm64/-/win32-arm64-6.0.3-bridge.23.tsgo.7.0.2.tgz", { "os": "win32", "cpu": "arm64" }, "sha512-HjemxES84e98c6k/dEtaG1Yxj1BhvosmAWQz6E+uyHxrCuNDZzLr3Lo8THsZXX+vHylTe004Ij7qt0ogcDhFMQ=="],
+
+    "@typescript-native-bridge/win32-x64": ["@typescript-native-bridge/win32-x64@6.0.3-bridge.23.tsgo.7.0.2", "https://registry.npmmirror.com/@typescript-native-bridge/win32-x64/-/win32-x64-6.0.3-bridge.23.tsgo.7.0.2.tgz", { "os": "win32", "cpu": "x64" }, "sha512-nJA1jviOyUk05IZYKav62wURKUXOWd241DJ9OF2KZZS5ZVj0YOWwF2NULO8HFkVT0N2TTHQHlewbjXCa0NfuGA=="],
 
     "@vitejs/plugin-vue": ["@vitejs/plugin-vue@6.1.2", "https://registry.npmmirror.com/@vitejs/plugin-vue/-/plugin-vue-6.1.2.tgz", { "dependencies": { "@rolldown/pluginutils": "^1.1.2" }, "peerDependencies": { "vite": "^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0", "vue": "^3.2.25 || ^3.6.0-rc.15" } }, "sha512-y8jggAgWIHNKA9/L15iEosqYrxIev4pj2akrYMfJ2VSLpLjRSJOakEj36g/QF1pxwN+I68B1PfayJ6kPREBdAA=="],
 
@@ -186,9 +198,9 @@
 
     "tinyglobby": ["tinyglobby@0.2.17", "https://registry.npmmirror.com/tinyglobby/-/tinyglobby-0.2.17.tgz", { "dependencies": { "fdir": "^6.5.0", "picomatch": "^4.0.4" } }, "sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g=="],
 
-    "typescript": ["typescript@5.9.3", "https://registry.npmmirror.com/typescript/-/typescript-5.9.3.tgz", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
+    "typescript": ["typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2", "https://registry.npmmirror.com/typescript-native-bridge/-/typescript-native-bridge-6.0.3-bridge.23.tsgo.7.0.2.tgz", { "optionalDependencies": { "@typescript-native-bridge/darwin-arm64": "6.0.3-bridge.23.tsgo.7.0.2", "@typescript-native-bridge/darwin-x64": "6.0.3-bridge.23.tsgo.7.0.2", "@typescript-native-bridge/linux-arm": "6.0.3-bridge.23.tsgo.7.0.2", "@typescript-native-bridge/linux-arm64": "6.0.3-bridge.23.tsgo.7.0.2", "@typescript-native-bridge/linux-x64": "6.0.3-bridge.23.tsgo.7.0.2", "@typescript-native-bridge/win32-arm64": "6.0.3-bridge.23.tsgo.7.0.2", "@typescript-native-bridge/win32-x64": "6.0.3-bridge.23.tsgo.7.0.2" }, "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-xd7YbXtl9CT3OlEUJHjcnuVIwEIRmEMRRek0prB5X26u/dbwM2DPOZ6dRq2vFp+lYmeBZfNm0s9UlVq5tYs5Dw=="],
 
-    "undici-types": ["undici-types@6.21.0", "https://registry.npmmirror.com/undici-types/-/undici-types-6.21.0.tgz", {}, "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ=="],
+    "undici-types": ["undici-types@8.9.0", "https://registry.npmmirror.com/undici-types/-/undici-types-8.9.0.tgz", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
 
     "vite": ["vite@8.4.4", "https://registry.npmmirror.com/vite/-/vite-8.4.4.tgz", { "dependencies": { "lightningcss": "^1.33.0", "picomatch": "^4.0.7", "postcss": "^8.5.35", "rolldown": "~1.5.0", "tinyglobby": "^0.2.17" }, "optionalDependencies": { "fsevents": "~2.3.3", "napi-windows-process-start-time": "^0.1.0" }, "peerDependencies": { "@types/node": "^20.19.0 || >=22.12.0", "@vitejs/devtools": "^0.7.1 || ^0.8.0 || ^0.9.0", "esbuild": "^0.27.0 || ^0.28.0", "jiti": ">=1.21.0", "less": "^4.0.0", "sass": "^1.70.0", "sass-embedded": "^1.70.0", "stylus": ">=0.54.8", "sugarss": "^5.0.0", "terser": "^5.16.0", "tsx": "^4.8.1", "yaml": "^2.4.2" }, "optionalPeers": ["@types/node", "@vitejs/devtools", "esbuild", "jiti", "less", "sass", "sass-embedded", "stylus", "sugarss", "terser", "tsx", "yaml"], "bin": { "vite": "bin/vite.js" } }, "sha512-UTXAyqEBRcwJNo562rfFirbxBDHRJg7RbYGBdSDsBp+UyZQqc3aOX39Mi0ga4gPT8T0/9w8lMTaDC/RTaJO+RQ=="],
 
