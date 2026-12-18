@@ -4,8 +4,9 @@ A self-hosted bookmark homepage in one Go binary with an embedded Vite + Vue fro
 
 ## Features
 
-- One responsive page for all your links, with search and optional groups
-- Public read access; adding, editing, and deleting require an edit token
+- Public read-only homepage at `/` with search and optional groups
+- Separate admin page at `/admin` for adding, editing, and deleting bookmarks
+- Admin access requires an edit token
 - Bookmarks stored in `bookmarks.json` on the server with atomic writes
 - Go backend, Vue 3 + TypeScript frontend, Bun for frontend tooling
 - Frontend embedded in the Go binary
@@ -20,9 +21,9 @@ make build
 ./my-page -addr 127.0.0.1:8080 -file data/bookmarks.json
 ```
 
-Open http://127.0.0.1:8080, click **Unlock to edit**, and enter `mypage`.
+Open http://127.0.0.1:8080 for the read-only public page. Open http://127.0.0.1:8080/admin and enter `mypage` to manage bookmarks.
 
-The default token is `mypage`. Set `MY_PAGE_TOKEN` to a stronger value before exposing the service, for example `MY_PAGE_TOKEN=$(openssl rand -hex 32) ./my-page`. Set `MY_PAGE_TOKEN` to an empty value to keep the page public and read-only: edit endpoints return `403` and the UI hides editing controls.
+The default token is `mypage`. Set `MY_PAGE_TOKEN` to a stronger value before exposing the service, for example `MY_PAGE_TOKEN=$(openssl rand -hex 32) ./my-page`. Set `MY_PAGE_TOKEN` to an empty value to disable editing: edit endpoints return `403` and `/admin` reports that editing is disabled.
 
 ## Configuration
 
@@ -40,13 +41,13 @@ Prefer the environment variable for the token because command-line flags can app
 make dev
 ```
 
-This starts the Go backend on `127.0.0.1:8080` with the fixed dev token `mypage`, then Vite on `127.0.0.1:5173` with `/api` proxied to Go. Open the Vite URL and unlock with `mypage`.
+This starts the Go backend on `127.0.0.1:8080` with the fixed dev token `mypage`, then Vite on `127.0.0.1:5173` with `/api` proxied to Go. The public page is at the Vite URL; the admin page is at `/admin` and unlocks with `mypage`.
 
 Other targets:
 
 - `make web` — install locked frontend dependencies and build `web/dist`
 - `make build` — build the frontend, then the single `my-page` binary
-- `make run` — run the backend without a token (read-only)
+- `make run` — run the backend with the default token `mypage`
 - `make test` — run Go tests, frontend tests, and the TypeScript check
 - `make clean` — remove runtime data and build output while keeping `web/dist/.gitkeep`
 
@@ -70,7 +71,7 @@ volumes:
   my-page-data:
 ```
 
-The default token is `mypage`. Change it with a generated value such as `openssl rand -hex 32`, then open http://127.0.0.1:8080 and unlock with that token.
+The default token is `mypage`. Change it with a generated value such as `openssl rand -hex 32`, then open http://127.0.0.1:8080/admin and unlock with that token.
 
 To build the image from this checkout instead of pulling it, add `--build`. The image runs as non-root UID `10001`, listens on `0.0.0.0:8080`, and stores bookmarks at `/data/bookmarks.json` in the `my-page-data` volume. If you use a bind mount instead of a named volume, make sure the host directory is writable by UID `10001`.
 
@@ -122,11 +123,12 @@ Validation limits: title 1–200 characters, URL 2048 characters or fewer and `h
 
 ## Security
 
-- Anyone who can reach the server can read bookmarks. Only token holders can change them.
+- Anyone who can reach the server can read bookmarks. Only token holders can change them through `/admin`.
+- The public page never exposes edit controls.
 - The default token is `mypage`. Change it before exposing the service.
 - If no token is configured, edits are disabled rather than left open.
 - Tokens are compared in constant time and are never placed in URLs.
-- The browser keeps the token in `sessionStorage`, so closing the tab locks editing again.
+- The admin page keeps the token in `sessionStorage`, so closing the tab locks editing again.
 - Bookmark text is rendered as text, never HTML. Links are restricted to `http` and `https` and open with `noopener noreferrer`.
 - Put the service behind HTTPS when it is exposed beyond a trusted network.
 

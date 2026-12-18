@@ -262,6 +262,11 @@ func TestStaticSPA(t *testing.T) {
 		t.Fatalf("fallback status = %d, body = %s", resp.StatusCode, body)
 	}
 
+	resp, body = do(t, ts, "GET", "/admin", "", "")
+	if resp.StatusCode != http.StatusOK || !strings.Contains(string(body), "my-page") {
+		t.Fatalf("admin fallback status = %d, body = %s", resp.StatusCode, body)
+	}
+
 	resp, _ = do(t, ts, "POST", "/", "", "")
 	if resp.StatusCode != http.StatusMethodNotAllowed {
 		t.Fatalf("static POST status = %d", resp.StatusCode)
