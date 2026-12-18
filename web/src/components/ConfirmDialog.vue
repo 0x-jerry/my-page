@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 
-interface ConfirmDialogProps {
+export interface ConfirmDialogProps {
   open: boolean
   title: string
   message: string
@@ -9,7 +9,7 @@ interface ConfirmDialogProps {
   error: string
 }
 
-interface ConfirmDialogEmits {
+export interface ConfirmDialogEmits {
   cancel: []
   confirm: []
 }
@@ -52,6 +52,18 @@ onMounted(syncDialog)
     @click.self="cancel"
   >
     <div class="dialog-body">
+      <span class="confirm-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20">
+          <path
+            d="M4 7h16M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7m-8 0 .8 11a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L17 7"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </span>
       <h2 id="confirm-title" class="dialog-title">{{ props.title }}</h2>
       <p class="dialog-text">{{ props.message }}</p>
       <p v-if="props.error" class="form-error" role="alert">{{ props.error }}</p>

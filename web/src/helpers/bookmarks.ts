@@ -56,3 +56,38 @@ export function displayHost(url: string): string {
     return url
   }
 }
+
+export interface TextSegment {
+  text: string
+  match: boolean
+}
+
+export function highlightSegments(text: string, query: string): TextSegment[] {
+  const needle = query.trim().toLowerCase()
+  if (!needle || !text) return text ? [{ text, match: false }] : []
+  const haystack = text.toLowerCase()
+  const segments: TextSegment[] = []
+  let cursor = 0
+  while (cursor < text.length) {
+    const index = haystack.indexOf(needle, cursor)
+    if (index === -1) {
+      segments.push({ text: text.slice(cursor), match: false })
+      break
+    }
+    if (index > cursor) segments.push({ text: text.slice(cursor, index), match: false })
+    segments.push({ text: text.slice(index, index + needle.length), match: true })
+    cursor = index + needle.length
+  }
+  return segments
+}
+
+export function bookmarkInitial(title: string): string {
+  const first = [...title.trim()][0] ?? '?'
+  return first.toUpperCase()
+}
+
+export function hueFromText(value: string): number {
+  let hash = 0
+  for (let i = 0; i < value.length; i++) hash = (hash * 31 + value.charCodeAt(i)) | 0
+  return Math.abs(hash) % 360
+}

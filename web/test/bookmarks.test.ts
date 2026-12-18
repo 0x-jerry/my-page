@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { displayHost, filterBookmarks, groupBookmarks, isHttpUrl } from '../src/helpers/bookmarks'
+import { displayHost, filterBookmarks, groupBookmarks, highlightSegments, isHttpUrl } from '../src/helpers/bookmarks'
 import type { Bookmark } from '../src/types'
 
 function bookmark(id: string, title: string, group = '', extra: Partial<Bookmark> = {}): Bookmark {
@@ -78,5 +78,24 @@ describe('displayHost', () => {
   it('strips www and falls back to the raw value', () => {
     expect(displayHost('https://www.example.com/path')).toBe('example.com')
     expect(displayHost('not a url')).toBe('not a url')
+  })
+})
+
+describe('highlightSegments', () => {
+  it('splits text around case-insensitive matches', () => {
+    expect(highlightSegments('Go Docs', 'go')).toEqual([
+      { text: 'Go', match: true },
+      { text: ' Docs', match: false },
+    ])
+    expect(highlightSegments('a a', 'a')).toEqual([
+      { text: 'a', match: true },
+      { text: ' ', match: false },
+      { text: 'a', match: true },
+    ])
+  })
+
+  it('returns plain text for an empty query or text', () => {
+    expect(highlightSegments('Docs', '  ')).toEqual([{ text: 'Docs', match: false }])
+    expect(highlightSegments('', 'docs')).toEqual([])
   })
 })
