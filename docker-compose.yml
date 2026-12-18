@@ -4,8 +4,6 @@ services:
     restart: unless-stopped
     ports:
       - "8080:8080"
-    environment:
-      MY_PAGE_TOKEN: mypage
     volumes:
       - my-page-data:/data
 

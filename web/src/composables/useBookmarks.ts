@@ -43,7 +43,7 @@ function clearToken() {
 export function useBookmarks() {
   const state = reactive({
     bookmarks: [] as Bookmark[],
-    editable: false,
+    authRequired: true,
     loading: true,
     loadError: '',
     unlocked: false,
@@ -69,11 +69,11 @@ export function useBookmarks() {
     state.loadError = ''
     try {
       const [config, data] = await Promise.all([getConfig(), listBookmarks()])
-      state.editable = config.editable
+      state.authRequired = config.auth_required
       state.bookmarks = data.bookmarks
-      if (!config.editable) {
+      if (!config.auth_required) {
         clearToken()
-        state.unlocked = false
+        state.unlocked = true
         state.authNotice = ''
         return
       }

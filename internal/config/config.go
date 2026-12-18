@@ -16,7 +16,7 @@ func Parse(args []string) (*Config, error) {
 	fs := flag.NewFlagSet("my-page", flag.ContinueOnError)
 	fs.StringVar(&cfg.Addr, "addr", "127.0.0.1:8080", "listen address")
 	fs.StringVar(&cfg.DataDir, "datadir", "data", "directory for bookmarks.json")
-	fs.StringVar(&cfg.Token, "token", "mypage", "edit token (MY_PAGE_TOKEN env takes precedence)")
+	fs.StringVar(&cfg.Token, "token", "", "edit token; empty allows anyone to edit (MY_PAGE_TOKEN env takes precedence)")
 	if err := fs.Parse(args); err != nil {
 		return nil, err
 	}

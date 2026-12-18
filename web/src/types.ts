@@ -26,5 +26,5 @@ export interface BookmarkFile {
 }
 
 export interface ConfigResponse {
-  editable: boolean
+  auth_required: boolean
 }

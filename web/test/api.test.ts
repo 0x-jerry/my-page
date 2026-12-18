@@ -117,11 +117,11 @@ describe('api client', () => {
   it('handles config and no-content auth check', async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(jsonResponse({ editable: true }))
+      .mockResolvedValueOnce(jsonResponse({ auth_required: true }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
     vi.stubGlobal('fetch', fetchMock)
 
-    expect(await getConfig()).toEqual({ editable: true })
+    expect(await getConfig()).toEqual({ auth_required: true })
     expect(await checkAuth()).toBeUndefined()
   })
 })

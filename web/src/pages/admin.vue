@@ -54,7 +54,7 @@ const filtered = computed(() =>
 const chips = computed(() => groupChips(state.bookmarks))
 const activeChipKey = computed(() => activeGroupFilterKey(ui.filter))
 const total = computed(() => state.bookmarks.length)
-const canEdit = computed(() => state.editable && state.unlocked)
+const canEdit = computed(() => state.unlocked)
 const isEmpty = computed(() => canEdit.value && total.value === 0)
 const noMatches = computed(
   () => canEdit.value && total.value > 0 && filtered.value.length === 0,
@@ -81,13 +81,13 @@ const importMessage = computed(() => {
 const subtitle = computed(() => {
   if (state.loading || state.loadError) return 'Manage your bookmarks'
   if (!canEdit.value) return `${total.value} ${total.value === 1 ? 'bookmark' : 'bookmarks'}`
-  return `${total.value} ${total.value === 1 ? 'bookmark' : 'bookmarks'} · unlocked`
+  const status = state.authRequired ? 'unlocked' : 'editing open'
+  return `${total.value} ${total.value === 1 ? 'bookmark' : 'bookmarks'} · ${status}`
 })
 
 function authErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 401) return 'Invalid token.'
-    if (error.status === 403) return 'Editing is disabled on this server.'
   }
   return errorMessage(error)
 }
@@ -337,7 +337,7 @@ onMounted(() => {
             </svg>
             Add bookmark
           </button>
-          <button type="button" class="btn btn-small" @click="lock">Lock</button>
+          <button v-if="state.authRequired" type="button" class="btn btn-small" @click="lock">Lock</button>
         </template>
       </div>
     </header>
@@ -364,19 +364,11 @@ onMounted(() => {
       <button type="button" class="btn btn-small" @click="bookmarks.load()">Retry</button>
     </div>
 
-    <div v-else-if="!state.editable" class="empty-state">
-      <span class="empty-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="24" height="24">
-          <rect x="5" y="10.5" width="14" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.7" />
-          <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.7" />
-        </svg>
-      </span>
-      <p class="empty-title">Editing is disabled</p>
-      <p class="empty-text">Set MY_PAGE_TOKEN on the server to enable the admin page.</p>
-      <RouterLink class="btn" to="/">View page</RouterLink>
-    </div>
-
-    <section v-else-if="!state.unlocked" class="login-panel" aria-labelledby="admin-login-title">
+    <section
+      v-else-if="state.authRequired && !state.unlocked"
+      class="login-panel"
+      aria-labelledby="admin-login-title"
+    >
       <span class="login-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="22" height="22">
           <rect x="5" y="10.5" width="14" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.7" />

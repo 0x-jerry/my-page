@@ -82,7 +82,7 @@ func TestPublicReadAndConfig(t *testing.T) {
 	}
 
 	resp, body = do(t, ts, "GET", "/api/config", "", "")
-	if resp.StatusCode != http.StatusOK || !decodeBody[map[string]bool](t, body)["editable"] {
+	if resp.StatusCode != http.StatusOK || !decodeBody[map[string]bool](t, body)["auth_required"] {
 		t.Fatalf("config status = %d, body = %s", resp.StatusCode, body)
 	}
 
@@ -97,10 +97,10 @@ func TestPublicReadAndConfig(t *testing.T) {
 		t.Fatalf("bookmarks = %#v, want empty non-nil slice", list.Bookmarks)
 	}
 
-	readOnly, _, _ := newTestServer(t, "")
-	resp, body = do(t, readOnly, "GET", "/api/config", "", "")
-	if resp.StatusCode != http.StatusOK || decodeBody[map[string]bool](t, body)["editable"] {
-		t.Fatalf("read-only config status = %d, body = %s", resp.StatusCode, body)
+	open, _, _ := newTestServer(t, "")
+	resp, body = do(t, open, "GET", "/api/config", "", "")
+	if resp.StatusCode != http.StatusOK || decodeBody[map[string]bool](t, body)["auth_required"] {
+		t.Fatalf("open config status = %d, body = %s", resp.StatusCode, body)
 	}
 }
 
@@ -129,14 +129,14 @@ func TestAuthMatrix(t *testing.T) {
 		t.Fatalf("valid token: status = %d, body = %s", resp.StatusCode, body)
 	}
 
-	readOnly, _, _ := newTestServer(t, "")
-	resp, body = do(t, readOnly, "POST", "/api/bookmarks", testToken, createBody)
-	if resp.StatusCode != http.StatusForbidden || decodeBody[apiErrorBody](t, body).Code != codeEditsDisabled {
-		t.Fatalf("read-only: status = %d, body = %s", resp.StatusCode, body)
+	open, _, _ := newTestServer(t, "")
+	resp, body = do(t, open, "POST", "/api/bookmarks", "", createBody)
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("open edit: status = %d, body = %s", resp.StatusCode, body)
 	}
-	resp, _ = do(t, readOnly, "GET", "/api/auth/check", testToken, "")
-	if resp.StatusCode != http.StatusForbidden {
-		t.Fatalf("read-only auth check: status = %d", resp.StatusCode)
+	resp, _ = do(t, open, "GET", "/api/auth/check", "", "")
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("open auth check: status = %d", resp.StatusCode)
 	}
 }
 

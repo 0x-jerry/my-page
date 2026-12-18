@@ -4,7 +4,6 @@ import "net/http"
 
 const (
 	codeUnauthorized     = "unauthorized"
-	codeEditsDisabled    = "edits_disabled"
 	codeInvalidJSON      = "invalid_json"
 	codeRequestTooLarge  = "request_too_large"
 	codeValidationFailed = "validation_failed"

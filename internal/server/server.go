@@ -63,7 +63,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]bool{"editable": len(s.token) > 0})
+	writeJSON(w, http.StatusOK, map[string]bool{"auth_required": len(s.token) > 0})
 }
 
 func (s *Server) handleAuthCheck(w http.ResponseWriter, r *http.Request) {

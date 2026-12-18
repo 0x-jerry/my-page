@@ -10,11 +10,7 @@ import (
 func RequireEdit(token []byte) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if len(token) == 0 {
-				writeJSONError(w, http.StatusForbidden, "edits_disabled", "edits are disabled")
-				return
-			}
-			if !authorized(r, token) {
+			if len(token) > 0 && !authorized(r, token) {
 				writeJSONError(w, http.StatusUnauthorized, "unauthorized", "unauthorized")
 				return
 			}

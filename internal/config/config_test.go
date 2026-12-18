@@ -19,7 +19,7 @@ func TestParseDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Addr != "127.0.0.1:8080" || cfg.DataDir != "data" || cfg.Token != "mypage" {
+	if cfg.Addr != "127.0.0.1:8080" || cfg.DataDir != "data" || cfg.Token != "" {
 		t.Fatalf("unexpected defaults: %+v", cfg)
 	}
 }
@@ -46,7 +46,7 @@ func TestParseFlagTokenWhenEnvUnset(t *testing.T) {
 	}
 }
 
-func TestParseEmptyEnvDisablesToken(t *testing.T) {
+func TestParseEmptyEnvOverridesFlag(t *testing.T) {
 	t.Setenv("MY_PAGE_TOKEN", "")
 	cfg, err := Parse([]string{"-token", "from-flag"})
 	if err != nil {
