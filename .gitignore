@@ -1,0 +1,8 @@
+/data/
+/web/node_modules/
+/web/dist/*
+!/web/dist/.gitkeep
+/.cache/
+/my-page
+/my-page.exe
+.DS_Store

@@ -1,0 +1,9 @@
+.git
+.github
+data
+web/dist
+web/node_modules
+node_modules
+my-page
+my-page.exe
+.DS_Store
