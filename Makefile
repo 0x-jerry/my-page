@@ -12,7 +12,7 @@ run:
 
 dev:
 	mkdir -p data
-	@MY_PAGE_TOKEN=dev-token go run . -addr 127.0.0.1:8080 -file data/bookmarks.json & \
+	@MY_PAGE_TOKEN=mypage go run . -addr 127.0.0.1:8080 -file data/bookmarks.json & \
 	BACKEND=$$!; \
 	trap 'kill $$BACKEND 2>/dev/null' EXIT INT TERM; \
 	cd web && bun run dev

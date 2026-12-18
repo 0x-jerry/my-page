@@ -5,7 +5,7 @@ services:
     ports:
       - "8080:8080"
     environment:
-      MY_PAGE_TOKEN: change-me
+      MY_PAGE_TOKEN: mypage
     volumes:
       - my-page-data:/data
 

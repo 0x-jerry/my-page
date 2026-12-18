@@ -17,12 +17,12 @@ Requirements: Go 1.27+ and Bun 1.4+.
 
 ```sh
 make build
-MY_PAGE_TOKEN=$(openssl rand -hex 32) ./my-page -addr 127.0.0.1:8080 -file data/bookmarks.json
+./my-page -addr 127.0.0.1:8080 -file data/bookmarks.json
 ```
 
-Open http://127.0.0.1:8080, click **Unlock to edit**, and paste the token.
+Open http://127.0.0.1:8080, click **Unlock to edit**, and enter `mypage`.
 
-If `MY_PAGE_TOKEN` is empty, the page stays public and read-only: edit endpoints return `403` and the UI hides editing controls.
+The default token is `mypage`. Set `MY_PAGE_TOKEN` to a stronger value before exposing the service, for example `MY_PAGE_TOKEN=$(openssl rand -hex 32) ./my-page`. Set `MY_PAGE_TOKEN` to an empty value to keep the page public and read-only: edit endpoints return `403` and the UI hides editing controls.
 
 ## Configuration
 
@@ -30,7 +30,7 @@ If `MY_PAGE_TOKEN` is empty, the page stays public and read-only: edit endpoints
 | --- | --- | --- | --- |
 | `-addr` | — | `127.0.0.1:8080` | Listen address. |
 | `-file` | — | `data/bookmarks.json` | JSON data file. |
-| `-token` | `MY_PAGE_TOKEN` | empty | Edit token. Env wins over the flag. |
+| `-token` | `MY_PAGE_TOKEN` | `mypage` | Edit token. Env wins over the flag, including an empty value to disable editing. |
 
 Prefer the environment variable for the token because command-line flags can appear in process listings.
 
@@ -40,7 +40,7 @@ Prefer the environment variable for the token because command-line flags can app
 make dev
 ```
 
-This starts the Go backend on `127.0.0.1:8080` with the fixed dev token `dev-token`, then Vite on `127.0.0.1:5173` with `/api` proxied to Go. Open the Vite URL and unlock with `dev-token`.
+This starts the Go backend on `127.0.0.1:8080` with the fixed dev token `mypage`, then Vite on `127.0.0.1:5173` with `/api` proxied to Go. Open the Vite URL and unlock with `mypage`.
 
 Other targets:
 
@@ -62,7 +62,7 @@ services:
     ports:
       - "8080:8080"
     environment:
-      MY_PAGE_TOKEN: change-me
+      MY_PAGE_TOKEN: mypage
     volumes:
       - my-page-data:/data
 
@@ -70,7 +70,7 @@ volumes:
   my-page-data:
 ```
 
-Generate a real token with `openssl rand -hex 32`. Open http://127.0.0.1:8080 and unlock with that token.
+The default token is `mypage`. Change it with a generated value such as `openssl rand -hex 32`, then open http://127.0.0.1:8080 and unlock with that token.
 
 To build the image from this checkout instead of pulling it, add `--build`. The image runs as non-root UID `10001`, listens on `0.0.0.0:8080`, and stores bookmarks at `/data/bookmarks.json` in the `my-page-data` volume. If you use a bind mount instead of a named volume, make sure the host directory is writable by UID `10001`.
 
@@ -123,6 +123,7 @@ Validation limits: title 1–200 characters, URL 2048 characters or fewer and `h
 ## Security
 
 - Anyone who can reach the server can read bookmarks. Only token holders can change them.
+- The default token is `mypage`. Change it before exposing the service.
 - If no token is configured, edits are disabled rather than left open.
 - Tokens are compared in constant time and are never placed in URLs.
 - The browser keeps the token in `sessionStorage`, so closing the tab locks editing again.
