@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -30,7 +31,7 @@ func main() {
 		log.Fatalf("config: %v", err)
 	}
 
-	store, err := bookmarks.Open(cfg.File)
+	store, err := bookmarks.Open(filepath.Join(cfg.DataDir, "bookmarks.json"))
 	if err != nil {
 		log.Fatalf("open bookmarks: %v", err)
 	}

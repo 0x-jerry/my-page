@@ -6,16 +6,16 @@ import (
 )
 
 type Config struct {
-	Addr  string
-	File  string
-	Token string
+	Addr    string
+	DataDir string
+	Token   string
 }
 
 func Parse(args []string) (*Config, error) {
 	cfg := &Config{}
 	fs := flag.NewFlagSet("my-page", flag.ContinueOnError)
 	fs.StringVar(&cfg.Addr, "addr", "127.0.0.1:8080", "listen address")
-	fs.StringVar(&cfg.File, "file", "data/bookmarks.json", "bookmarks JSON file")
+	fs.StringVar(&cfg.DataDir, "datadir", "data", "directory for bookmarks.json")
 	fs.StringVar(&cfg.Token, "token", "mypage", "edit token (MY_PAGE_TOKEN env takes precedence)")
 	if err := fs.Parse(args); err != nil {
 		return nil, err

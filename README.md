@@ -18,7 +18,7 @@ Requirements: Go 1.27+ and Bun 1.4+.
 
 ```sh
 make build
-./my-page -addr 127.0.0.1:8080 -file data/bookmarks.json
+./my-page -addr 127.0.0.1:8080 -datadir data
 ```
 
 Open http://127.0.0.1:8080 for the read-only public page. Open http://127.0.0.1:8080/admin and enter `mypage` to manage bookmarks.
@@ -30,7 +30,7 @@ The default token is `mypage`. Set `MY_PAGE_TOKEN` to a stronger value before ex
 | Flag | Env | Default | Notes |
 | --- | --- | --- | --- |
 | `-addr` | — | `127.0.0.1:8080` | Listen address. |
-| `-file` | — | `data/bookmarks.json` | JSON data file. |
+| `-datadir` | — | `data` | Directory containing `bookmarks.json`. |
 | `-token` | `MY_PAGE_TOKEN` | `mypage` | Edit token. Env wins over the flag, including an empty value to disable editing. |
 
 Prefer the environment variable for the token because command-line flags can appear in process listings.

@@ -8,11 +8,11 @@ web:
 	cd web && bun install --frozen-lockfile && bun run build
 
 run:
-	go run . -addr 127.0.0.1:8080 -file data/bookmarks.json
+	go run . -addr 127.0.0.1:8080 -datadir data
 
 dev:
 	mkdir -p data
-	@MY_PAGE_TOKEN=mypage go run . -addr 127.0.0.1:8080 -file data/bookmarks.json & \
+	@MY_PAGE_TOKEN=mypage go run . -addr 127.0.0.1:8080 -datadir data & \
 	BACKEND=$$!; \
 	trap 'kill $$BACKEND 2>/dev/null' EXIT INT TERM; \
 	cd web && bun run dev
